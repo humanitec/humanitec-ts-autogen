@@ -108,6 +108,7 @@ export * from './ModuleRequest.js';
 export * from './ModuleResponse.js';
 export * from './NewServiceUserRequest.js';
 export * from './NodeBodyResponse.js';
+export * from './Operation.js';
 export * from './OrganizationResponse.js';
 export * from './OrganizationRole.js';
 export * from './OutputEntryResponse.js';

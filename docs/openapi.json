@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Humanitec API",
-    "version": "0.28.51",
+    "version": "0.28.52",
     "description": "# Introduction\nThe *Humanitec API* allows you to automate and integrate Humanitec into your developer and operational workflows.\nThe API is a REST based API. It is based around a set of concepts:\n\n* Core\n* External Resources\n* Sets and Deltas\n\n## Authentication\n\nAlmost all requests made to the Humanitec API require Authentication. See our [Developer Docs on API Authentication](https://developer.humanitec.com/platform-orchestrator/reference/api-references/#authentication) for instructions.\n\n## Content Types\nThe Humanitec API, unless explicitly specified, only accepts content types of `application/json` and will always return valid `application/json` or an empty response.\n\n## Response Codes\n### Success\nAny response code in the `2xx` range should be regarded as success.\n\n| **Code** | **Meaning**                         |\n|----------|-------------------------------------|\n| `200`    | Success                             |\n| `201`    | Success, a new resource was created |\n| `204`    | Success, but no content in response |\n\n_Note: We plan to simplify the interface by replacing 201 with 200 status codes._\n\n### Failure\nAny response code in the `4xx` range should be regarded as an error that can be rectified by the client. `5xx` error codes indicate errors that cannot be corrected by the client.\n\n| **Code** | **Meaning**                                                                                                           |\n|----------|-----------------------------------------------------------------------------------------------------------------------|\n| `400`    | General error. (Body will contain details)                                                                            |\n| `401`    | Attempt to access protected resource without `Authorization` Header.                                                  |\n| `403`    | The `Bearer` or `JWT` does not grant access to the requested resource.                                                |\n| `404`    | Resource not found.                                                                                                   |\n| `405`    | Method not allowed                                                                                                    |\n| `409`    | Conflict. Usually indicated a resource with that ID already exists.                                                   |\n| `422`    | Unprocessable Entity. The body was not valid JSON, was empty or contained an object different from what was expected. |\n| `429`    | Too many requests - request rate limit has been reached.                                                              |\n| `500`    | Internal Error. If it occurs repeatedly, contact support.                                                             |\n",
     "contact": {
       "name": "Humanitec Support",
@@ -1324,6 +1324,180 @@
           },
           "404": {
             "description": "No Environment with ID found in Application and Organization.\n\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HumanitecErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orgs/{orgId}/apps/{appId}/envs/{envId}/operations": {
+      "get": {
+        "tags": [
+          "public",
+          "Operation"
+        ],
+        "summary": "List the latest operations of an Environment.",
+        "operationId": "listOperations",
+        "description": "Lists the 50 latest operations of an Environment, newest first, deploys included.\n\nIt keeps working after the Environment is deleted.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/orgIdPathParam"
+          },
+          {
+            "$ref": "#/components/parameters/appIdPathParam"
+          },
+          {
+            "$ref": "#/components/parameters/envIdPathParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The latest operations of the Environment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Operation"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orgs/{orgId}/apps/{appId}/envs/{envId}/operations/{operationId}": {
+      "get": {
+        "tags": [
+          "public",
+          "Operation"
+        ],
+        "summary": "Get an operation of an Environment.",
+        "operationId": "getOperation",
+        "description": "Gets an operation of an Environment. It keeps working after the Environment is deleted.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/orgIdPathParam"
+          },
+          {
+            "$ref": "#/components/parameters/appIdPathParam"
+          },
+          {
+            "$ref": "#/components/parameters/envIdPathParam"
+          },
+          {
+            "name": "operationId",
+            "in": "path",
+            "description": "The Operation ID.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation, which has ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The operation, still `pending` or `in progress`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Operation with `operationId` in the Environment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HumanitecErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orgs/{orgId}/apps/{appId}/envs/{envId}/refreshes": {
+      "post": {
+        "tags": [
+          "public",
+          "Operation"
+        ],
+        "summary": "Refresh the Active Resources of an Environment.",
+        "operationId": "createRefresh",
+        "description": "Starts a refresh operation, which purges the Active Resources of the Environment whose Resource has already been deleted from the cluster.\n\nIf a refresh is already `pending` or `in progress`, it is returned instead and no new one starts.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/orgIdPathParam"
+          },
+          {
+            "$ref": "#/components/parameters/appIdPathParam"
+          },
+          {
+            "$ref": "#/components/parameters/envIdPathParam"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "The refresh operation, new or already running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The refresh job was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HumanitecErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The calling user is unknown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HumanitecErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Environment with `envId` in Application.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HumanitecErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A deploy or a delete is running in the Environment, or the Environment is being deleted.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13320,6 +13494,16 @@
           "maxLength": 50
         }
       },
+      "envIdPathParam": {
+        "name": "envId",
+        "in": "path",
+        "description": "The Environment ID",
+        "required": true,
+        "example": "development",
+        "schema": {
+          "type": "string"
+        }
+      },
       "perPageQueryParam": {
         "name": "per_page",
         "in": "query",
@@ -13408,16 +13592,6 @@
         "schema": {
           "type": "string",
           "pattern": "^[a-z0-9](?:-?[a-z0-9]+)+$"
-        }
-      },
-      "envIdPathParam": {
-        "name": "envId",
-        "in": "path",
-        "description": "The Environment ID",
-        "example": "development",
-        "required": true,
-        "schema": {
-          "type": "string"
         }
       },
       "pipelineIdPathParam": {
@@ -14442,6 +14616,70 @@
           "from_id",
           "export_status",
           "export_file"
+        ],
+        "type": "object"
+      },
+      "Operation": {
+        "description": "An async operation on an Environment.",
+        "example": {
+          "id": "0b6a5a8e-3f4b-4a59-9b8e-6c7d2f0e1a23",
+          "kind": "refresh",
+          "status": "succeeded",
+          "created_at": "2026-12-01T10:00:00Z",
+          "created_by": "a.user@example.com",
+          "finished_at": "2026-12-01T10:00:12Z",
+          "message": "Removed 2 resources: postgres db, dns shared.dns",
+          "error": ""
+        },
+        "properties": {
+          "id": {
+            "description": "The ID of the operation.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "What the operation does. Can be `deploy`, `refresh` or `delete`.",
+            "type": "string"
+          },
+          "status": {
+            "description": "The current status of the operation. Can be `pending`, `in progress`, `succeeded`, `failed` or `timeout`.",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "When the operation was started.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "The user who started the operation.",
+            "type": "string"
+          },
+          "deployment_id": {
+            "description": "The ID of the Deployment. Only set for a `deploy`.",
+            "type": "string"
+          },
+          "finished_at": {
+            "description": "When the operation ended. Not set while it is `pending` or `in progress`.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "message": {
+            "description": "A human-readable summary of what the operation did.",
+            "type": "string"
+          },
+          "error": {
+            "description": "Why the operation failed. Only set when `status` is `failed`, and never for a `deploy`, whose errors are on the Deployment.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "created_at",
+          "created_by",
+          "message",
+          "error"
         ],
         "type": "object"
       },
