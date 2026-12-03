@@ -110,6 +110,7 @@ models/ModuleRequest.ts
 models/ModuleResponse.ts
 models/NewServiceUserRequest.ts
 models/NodeBodyResponse.ts
+models/Operation.ts
 models/OrganizationResponse.ts
 models/OrganizationRole.ts
 models/OutputEntryResponse.ts
