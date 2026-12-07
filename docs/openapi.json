@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Humanitec API",
-    "version": "0.28.52",
+    "version": "0.28.54",
     "description": "# Introduction\nThe *Humanitec API* allows you to automate and integrate Humanitec into your developer and operational workflows.\nThe API is a REST based API. It is based around a set of concepts:\n\n* Core\n* External Resources\n* Sets and Deltas\n\n## Authentication\n\nAlmost all requests made to the Humanitec API require Authentication. See our [Developer Docs on API Authentication](https://developer.humanitec.com/platform-orchestrator/reference/api-references/#authentication) for instructions.\n\n## Content Types\nThe Humanitec API, unless explicitly specified, only accepts content types of `application/json` and will always return valid `application/json` or an empty response.\n\n## Response Codes\n### Success\nAny response code in the `2xx` range should be regarded as success.\n\n| **Code** | **Meaning**                         |\n|----------|-------------------------------------|\n| `200`    | Success                             |\n| `201`    | Success, a new resource was created |\n| `204`    | Success, but no content in response |\n\n_Note: We plan to simplify the interface by replacing 201 with 200 status codes._\n\n### Failure\nAny response code in the `4xx` range should be regarded as an error that can be rectified by the client. `5xx` error codes indicate errors that cannot be corrected by the client.\n\n| **Code** | **Meaning**                                                                                                           |\n|----------|-----------------------------------------------------------------------------------------------------------------------|\n| `400`    | General error. (Body will contain details)                                                                            |\n| `401`    | Attempt to access protected resource without `Authorization` Header.                                                  |\n| `403`    | The `Bearer` or `JWT` does not grant access to the requested resource.                                                |\n| `404`    | Resource not found.                                                                                                   |\n| `405`    | Method not allowed                                                                                                    |\n| `409`    | Conflict. Usually indicated a resource with that ID already exists.                                                   |\n| `422`    | Unprocessable Entity. The body was not valid JSON, was empty or contained an object different from what was expected. |\n| `429`    | Too many requests - request rate limit has been reached.                                                              |\n| `500`    | Internal Error. If it occurs repeatedly, contact support.                                                             |\n",
     "contact": {
       "name": "Humanitec Support",
@@ -1353,6 +1353,15 @@
           },
           {
             "$ref": "#/components/parameters/envIdPathParam"
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "Only return operations of this kind, such as `deploy`, `refresh` or `delete`. An unknown kind returns an empty list. An empty or missing kind returns operations of every kind.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1439,11 +1448,11 @@
       "post": {
         "tags": [
           "public",
-          "Operation"
+          "ActiveResource"
         ],
         "summary": "Refresh the Active Resources of an Environment.",
         "operationId": "createRefresh",
-        "description": "Starts a refresh operation, which purges the Active Resources of the Environment whose Resource has already been deleted from the cluster.\n\nIf a refresh is already `pending` or `in progress`, it is returned instead and no new one starts.",
+        "description": "Starts a refresh operation, which purges the Active Resources of the Environment whose Resource has already been deleted from the cluster.\n\nThe refresh runs asynchronously. The response is an [Operation](#tag/Operation); poll [Get an operation](#tag/Operation/operation/getOperation) with its `id` to check the outcome.\n\nIf a refresh is already `pending` or `in progress`, it is returned instead and no new one starts.",
         "parameters": [
           {
             "$ref": "#/components/parameters/orgIdPathParam"
@@ -14620,7 +14629,7 @@
         "type": "object"
       },
       "Operation": {
-        "description": "An async operation on an Environment.",
+        "description": "An asynchronous operation on an Environment.\n\nEndpoints that start an operation return it straight away with status `pending`. To check the outcome, poll [Get an operation](#tag/Operation/operation/getOperation) with its `id` until `status` is `succeeded`, `failed` or `timeout`.\n\nOperations are started by:\n\n- [Refresh the Active Resources of an Environment](#tag/ActiveResource/operation/createRefresh) (`kind`: `refresh`)",
         "example": {
           "id": "0b6a5a8e-3f4b-4a59-9b8e-6c7d2f0e1a23",
           "kind": "refresh",
